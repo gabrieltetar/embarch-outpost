@@ -2,7 +2,7 @@
 #
 # WHAT THIS DOES NOT COVER, and read a green check as nothing more:
 #
-#   - The three Zephyr legs (ztest unit, module-off compile, native_sim
+#   - The four Zephyr legs (ztest unit, overflow block, module-off compile, native_sim
 #     end-to-end stream). They need `west`, a Zephyr checkout and the SDK,
 #     none of which exist on this runner. A workflow that provisioned them
 #     would be real cost and a real maintenance surface; that was weighed and
@@ -21,6 +21,9 @@
 # could never go green. The cost of listing legs instead is that a NEW
 # host-only leg added to run-all.sh is not picked up here automatically —
 # add it below in the same commit.
+#
+# The three host legs here: decoder_unit.py, vocab_check.py, and
+# build_id_compose.cmake (cmake -P, needs only cmake).
 
 name: host-tests
 
@@ -46,3 +49,10 @@ jobs:
         # when that repo is not checked out beside this one (decisions/wire.md
         # decision 23); the local half is what this leg exercises here.
         run: python3 tests/vocab_check.py
+
+  build-id-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build-ID composition (cmake -P; no west, no Zephyr)
+        run: cmake -P tests/build_id_compose.cmake

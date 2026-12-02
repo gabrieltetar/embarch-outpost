@@ -153,20 +153,20 @@ export WEST=/path/to/west          # west is often not on a bare PATH
 ./tests/run-all.sh
 ```
 
-`run-all.sh` runs the decoder unit tests, the vocabulary check, and the
-cross-decoder check **before** it demands `WEST`, so the toolchain-free half of
-this repo is exercised on a bare checkout and only the three Zephyr legs need a
+`run-all.sh` runs the decoder unit tests, the vocabulary check, the
+cross-decoder check, and the build-ID composition check **before** it demands `WEST`, so the toolchain-free half of
+this repo is exercised on a bare checkout and only the four Zephyr legs need a
 toolchain. A skipped cross-decoder is called out again in the script's final
 summary, not only in the `SKIP:` line where it happened — see
 `decisions/testing.md` decision 26.
 
 **CI runs the host half only.** `.github/workflows/host-tests.yml` runs
-`decoder_unit.py` and `vocab_check.py` on every push to `main` and every PR. It
+`decoder_unit.py`, `vocab_check.py` and `cmake -P tests/build_id_compose.cmake` on every push to `main` and every PR. It
 does not invoke `run-all.sh` — that script's `WEST` guard exits non-zero on a
-runner with no toolchain — and it does not run the three Zephyr legs or the
+runner with no toolchain — and it does not run the four Zephyr legs or the
 cross-decoder, the latter because it could only ever `SKIP` there. So **a green
 check means the host decoder and the record vocabulary agree with
-`src/outpost_priv.h`, and says nothing about the module as Zephyr builds it.**
+`src/outpost_priv.h` and the build ID composes as tested, and says nothing about the module as Zephyr builds it.**
 The workflow's own header carries the same list; the reasoning is
 `suite/decisions.md` 2 in `embarch-doc`. **A new host-only leg added to
 `run-all.sh` must be added to that workflow in the same commit** — it lists
@@ -193,6 +193,12 @@ legs rather than calling the script.
   repos' committed fixtures, and skips loudly (never fails) when they are
   absent — which is why it does not cover the decoder on its own, and why it
   runs as its own leg rather than folding into `decoder_unit.py`.
+- `tests/build_id_compose.cmake` — `cmake -P` script, needs only `cmake`: pins
+  that the build ID keeps the marker hash at every `BUILD_ID_MAX` tested. No
+  west, no Zephyr.
+- `tests/overflow_block` — ztest on `native_sim` with the ring at its 320 B
+  minimum, so overflow handling is exercised at the smallest ring the Kconfig
+  allows. A Zephyr leg.
 - `tests/unit` — 15 ztests on `native_sim`: varint, COBS, record and frame
   layout pinned against **literal bytes** (not round-tripped through this
   encoder's own inverse — the format has three implementations and a round trip

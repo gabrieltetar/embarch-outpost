@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every test this repo has. The first three legs are host Python and run
+# Every test this repo has. The first four legs are host-only (Python, and cmake -P) and run
 # anywhere; the three after them need ZEPHYR_BASE and WEST, since neither
 # `west` nor the Zephyr SDK is reliably on a bare PATH.
 set -euo pipefail
@@ -29,7 +29,7 @@ cross_decoder_note() {
 }
 trap cross_decoder_note EXIT
 
-# All three of the next legs are deliberately ahead of the west guard below.
+# All four of the legs above are deliberately ahead of the west guard below.
 # None needs a toolchain or ZEPHYR_BASE, and only cross-decoder needs sibling
 # repos (and skips loudly without them), so putting them first is what makes
 # the host half of this repo *always* exercised, rather than exercised only
@@ -66,13 +66,13 @@ else
 fi
 echo
 
-WEST="${WEST:?set WEST to a west executable}"
-: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr checkout}"
-BUILD_ROOT="${BUILD_ROOT:-$HERE/build}"
-
 echo "=== build-ID composition (cmake -P; host only) ==="
 cmake -P "$HERE/build_id_compose.cmake"
 echo
+
+WEST="${WEST:?set WEST to a west executable}"
+: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr checkout}"
+BUILD_ROOT="${BUILD_ROOT:-$HERE/build}"
 
 echo "=== unit (ztest, native_sim) ==="
 "$WEST" build -p always -b native_sim -d "$BUILD_ROOT/unit" "$HERE/unit" -- \
